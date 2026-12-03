@@ -13,9 +13,22 @@ gem "puma", ">= 5.0"
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]
 
-# Use the database-backed adapters for Rails.cache and Active Job
-gem "solid_cache"
+# Use the database-backed adapter for Active Job
 gem "solid_queue"
+
+# JSON serialization
+gem "alba", "~> 4.0"
+# Input validation contracts
+gem "dry-schema", "~> 1.17"
+# Pagination
+gem "pagy", "~> 43.8"
+# OpenAPI docs served with Swagger UI
+gem "rswag-api", "~> 2.17"
+gem "rswag-ui", "~> 2.17"
+# rswag-ui needs it, but it is no longer a default gem since Ruby 4.0
+gem "ostruct"
+# Catch unsafe migrations
+gem "strong_migrations", "~> 2.8"
 
 # Reduces boot times through caching; required in config/boot.rb
 gem "bootsnap", require: false
@@ -35,4 +48,16 @@ group :development, :test do
 
   # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
   gem "rubocop-rails-omakase", require: false
+  gem "rubocop-rspec", require: false
+  gem "rubocop-rspec_rails", require: false
+  gem "rubocop-factory_bot", require: false
+
+  gem "rspec-rails", "~> 8.1"
+  gem "rswag-specs", "~> 2.17"
+  gem "factory_bot_rails", "~> 6.5"
+  gem "faker", "~> 3.8"
+end
+
+group :test do
+  gem "shoulda-matchers", "~> 8.0"
 end
