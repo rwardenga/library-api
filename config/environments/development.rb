@@ -29,6 +29,10 @@ Rails.application.configure do
   # Don't care if the mailer can't send.
   config.action_mailer.raise_delivery_errors = false
 
+  # Run jobs through Solid Queue (bin/jobs), same as production.
+  config.active_job.queue_adapter = :solid_queue
+  config.solid_queue.connects_to = { database: { writing: :queue } }
+
   # Make template changes take effect immediately.
   config.action_mailer.perform_caching = false
 

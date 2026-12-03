@@ -1,0 +1,11 @@
+/.git/
+/.github/
+/log/*
+/tmp/*
+!/log/.keep
+!/tmp/.keep
+/spec/examples.txt
+/coverage/
+.env*
+/config/master.key
+/config/credentials/*.key
