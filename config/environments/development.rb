@@ -9,8 +9,10 @@ Rails.application.configure do
   # Do not eager load code on boot.
   config.eager_load = false
 
-  # Show full error reports.
-  config.consider_all_requests_local = true
+  # Errors are rendered as RFC 9457 problem details (ProblemDetails::ExceptionsApp)
+  # instead of Rails' debug responses, so the API looks the same in every env.
+  # Backtraces still go to the log.
+  config.consider_all_requests_local = false
 
   # Enable server timing.
   config.server_timing = true

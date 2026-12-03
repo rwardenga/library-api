@@ -24,3 +24,19 @@ RSpec/ExampleLength:
 
 RSpec/NestedGroups:
   Max: 4
+
+# Teach rubocop-rspec the rswag DSL, so request specs are not seen as empty groups.
+RSpec:
+  Language:
+    ExampleGroups:
+      Regular:
+        - path
+        - get
+        - post
+        - put
+        - patch
+        - delete
+        - response
+    Examples:
+      Regular:
+        - run_test!

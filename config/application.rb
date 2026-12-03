@@ -44,6 +44,10 @@ module LibraryApi
     # Due dates are calendar days in the library's local time.
     config.time_zone = "Europe/Warsaw"
 
+    # Errors escaping controllers are rendered as RFC 9457 problem details too.
+    # A lambda, because lib/ is not autoloadable while the app is configured.
+    config.exceptions_app = ->(env) { ProblemDetails::ExceptionsApp.call(env) }
+
     config.generators do |g|
       g.test_framework :rspec
       g.fixture_replacement :factory_bot, dir: "spec/factories"
