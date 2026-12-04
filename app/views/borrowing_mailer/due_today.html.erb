@@ -1,0 +1,5 @@
+<p>Hello <%= @borrowing.reader.name %>,</p>
+<p>the book you borrowed is <strong>due today</strong>.</p>
+<%= render "book_details", borrowing: @borrowing %>
+<p>Please return it today.</p>
+<p>City Library</p>

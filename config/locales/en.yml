@@ -10,3 +10,7 @@ en:
       book_currently_borrowed: "Book is currently borrowed"
       book_already_borrowed: "Book already borrowed"
       borrowing_already_returned: "Borrowing already returned"
+
+  date:
+    formats:
+      long: "%-d %B %Y"

@@ -18,9 +18,31 @@ books = [
   { serial_number: "000006", title: "Eloquent Ruby", author: "Russ Olsen" }
 ]
 
+# Demo borrowings, so the reminders can be seen without waiting 27 days:
+# [book, reader, borrowed N days ago, returned?]
+borrowings = [
+  [ "000001", "100001", Borrowing::PERIOD.in_days.to_i - 3, false ], # due in 3 days → due_soon reminder
+  [ "000002", "100002", Borrowing::PERIOD.in_days.to_i, false ],     # due today → due_today reminder
+  [ "000003", "100003", 5, false ],                                  # due in 25 days → no reminder yet
+  [ "000004", "100001", 60, true ]                                   # returned → history only
+]
+
 ActiveRecord::Base.transaction do
   readers.each { |attributes| Reader.find_or_create_by!(card_number: attributes[:card_number]) { |r| r.assign_attributes(attributes) } }
   books.each { |attributes| Book.find_or_create_by!(serial_number: attributes[:serial_number]) { |b| b.assign_attributes(attributes) } }
+
+  borrowings.each do |serial_number, card_number, days_ago, returned|
+    book = Book.find_by!(serial_number:)
+    next if book.borrowings.exists?
+
+    borrowed_at = days_ago.days.ago
+    book.borrowings.create!(
+      reader: Reader.find_by!(card_number:),
+      borrowed_at:,
+      due_on: Borrowing.due_on_for(borrowed_at),
+      returned_at: (borrowed_at + 14.days if returned)
+    )
+  end
 end
 
-puts "Seeded #{Reader.count} readers and #{Book.count} books."
+puts "Seeded #{Reader.count} readers, #{Book.count} books and #{Borrowing.count} borrowings."

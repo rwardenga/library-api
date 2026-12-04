@@ -1,0 +1,7 @@
+<table>
+  <tr><th align="left">Title</th><td><%= borrowing.book.title %></td></tr>
+  <tr><th align="left">Author</th><td><%= borrowing.book.author %></td></tr>
+  <tr><th align="left">Serial number</th><td><%= borrowing.book.serial_number %></td></tr>
+  <tr><th align="left">Borrowed on</th><td><%= l(borrowing.borrowed_at.to_date, format: :long) %></td></tr>
+  <tr><th align="left">Due on</th><td><%= l(borrowing.due_on, format: :long) %></td></tr>
+</table>
