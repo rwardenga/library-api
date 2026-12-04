@@ -7,7 +7,7 @@ RSpec.describe Borrowings::SendReminders do
 
   def borrowing_due(due_on, **) = create(:borrowing, borrowed_at: (due_on - 30).in_time_zone, due_on:, **)
 
-  def send_reminders = described_class.call(today:)
+  def send_reminders = described_class.call
 
   def enqueued_reminders
     enqueued_jobs.select { |job| job["job_class"] == "ActionMailer::MailDeliveryJob" }

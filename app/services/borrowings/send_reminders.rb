@@ -11,7 +11,8 @@
 class Borrowings::SendReminders
   DUE_SOON_DAYS = 3
 
-  def self.call(today: Date.current)
+  def self.call
+    today = Date.current
     {
       due_soon: send_reminders(:due_soon, due_on: (today + 1)..(today + DUE_SOON_DAYS)),
       due_today: send_reminders(:due_today, due_on: today)
