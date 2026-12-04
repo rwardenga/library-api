@@ -157,6 +157,19 @@ RSpec.describe "Borrowings" do
 
         run_test! { expect(response).to be_problem("borrowing-already-returned", status: 409) }
       end
+
+      response "422", "id is not an integer" do
+        schema "$ref" => "#/components/schemas/Problem"
+        let(:id) { "#{borrowing.id}abc" }
+
+        run_test! do
+          expect(response).to be_problem("validation-error", status: 422)
+          expect(response.parsed_body["errors"]).to eq(
+            [ { "pointer" => "/id", "code" => "invalid_type", "detail" => "must be an integer" } ]
+          )
+          expect(borrowing.reload).to be_active
+        end
+      end
     end
   end
 

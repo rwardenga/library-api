@@ -19,7 +19,8 @@ class Api::V1::BorrowingsController < ApplicationController
   end
 
   def return_book
-    borrowing = Borrowings::Return.call(borrowing: Borrowing.find(params[:id]))
+    id = validate!(Borrowings::ReturnContract)[:id]
+    borrowing = Borrowings::Return.call(borrowing: Borrowing.find(id))
 
     render json: BorrowingResource.new(borrowing)
   end
