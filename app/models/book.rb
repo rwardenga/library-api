@@ -1,6 +1,6 @@
 class Book < ApplicationRecord
-  has_many :borrowings, -> { order(borrowed_at: :desc, id: :desc) }, dependent: :restrict_with_exception, inverse_of: :book
-  has_one :active_borrowing, -> { active }, class_name: "Borrowing", inverse_of: :book
+  has_many :borrowings, -> { order(borrowed_at: :desc, id: :desc) }, dependent: :restrict_with_exception
+  has_one :active_borrowing, -> { active }, class_name: "Borrowing"
 
   scope :kept, -> { where(discarded_at: nil) }
 
