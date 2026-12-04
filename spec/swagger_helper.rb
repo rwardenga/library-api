@@ -40,6 +40,71 @@ RSpec.configure do |config|
             required: %w[type title status request_id],
             additionalProperties: false
           },
+          Reader: {
+            type: :object,
+            properties: {
+              card_number: { type: :string, pattern: "^[0-9]{6}$", example: "100001" },
+              name: { type: :string, example: "Anna Nowak" },
+              email: { type: :string, format: :email, example: "anna.nowak@example.com" }
+            },
+            required: %w[card_number name email],
+            additionalProperties: false
+          },
+          Borrowing: {
+            type: :object,
+            properties: {
+              id: { type: :integer, example: 17 },
+              borrowed_at: { type: :string, format: "date-time", example: "2026-12-04T10:00:00.000+01:00" },
+              due_on: { type: :string, format: :date, description: "30 days after borrowed_at.", example: "2027-01-03" },
+              returned_at: { type: :string, format: "date-time", nullable: true, example: nil },
+              reader: { "$ref" => "#/components/schemas/Reader" }
+            },
+            required: %w[id borrowed_at due_on returned_at reader],
+            additionalProperties: false
+          },
+          Book: {
+            type: :object,
+            properties: {
+              serial_number: { type: :string, pattern: "^[0-9]{6}$", example: "000001" },
+              title: { type: :string, example: "Solaris" },
+              author: { type: :string, example: "Stanisław Lem" },
+              status: { type: :string, enum: %w[available borrowed] },
+              current_borrowing: {
+                description: "The active borrowing, null when the book is available.",
+                nullable: true,
+                allOf: [ { "$ref" => "#/components/schemas/Borrowing" } ]
+              }
+            },
+            # No additionalProperties: false, BookDetails extends it via allOf.
+            required: %w[serial_number title author status current_borrowing]
+          },
+          BookDetails: {
+            allOf: [
+              { "$ref" => "#/components/schemas/Book" },
+              {
+                type: :object,
+                properties: {
+                  borrowings: {
+                    type: :array,
+                    description: "Full borrowing history, newest first.",
+                    items: { "$ref" => "#/components/schemas/Borrowing" }
+                  }
+                },
+                required: %w[borrowings]
+              }
+            ]
+          },
+          PaginationMeta: {
+            type: :object,
+            properties: {
+              page: { type: :integer, example: 1 },
+              limit: { type: :integer, example: 20 },
+              count: { type: :integer, description: "Total number of records.", example: 42 },
+              pages: { type: :integer, example: 3 }
+            },
+            required: %w[page limit count pages],
+            additionalProperties: false
+          },
           FieldError: {
             type: :object,
             properties: {

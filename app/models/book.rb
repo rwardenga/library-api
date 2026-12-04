@@ -11,6 +11,10 @@ class Book < ApplicationRecord
 
   def borrowed? = active_borrowing.present?
 
+  def status = borrowed? ? "borrowed" : "available"
+
+  def to_param = serial_number
+
   def discarded? = discarded_at.present?
 
   # Soft delete: the book disappears from the catalog, its borrowing history stays.

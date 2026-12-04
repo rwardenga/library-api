@@ -11,7 +11,171 @@ info:
     (e.g. `book-already-borrowed`), `title` and `detail` are human-readable.
 servers:
 - url: http://localhost:3000
-paths: {}
+paths:
+  "/api/v1/books":
+    get:
+      summary: Lists books with their availability
+      tags:
+      - Books
+      description: Books in the catalog (deleted books excluded), ordered by serial
+        number, paginated.
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: second page
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  books:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/Book"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - books
+                - meta
+    post:
+      summary: Adds a book
+      tags:
+      - Books
+      parameters: []
+      responses:
+        '201':
+          description: book added
+          headers:
+            Location:
+              schema:
+                type: string
+              description: URL of the new book
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  book:
+                    "$ref": "#/components/schemas/Book"
+                required:
+                - book
+            application/problem+json:
+              schema:
+                type: object
+                properties:
+                  book:
+                    "$ref": "#/components/schemas/Book"
+                required:
+                - book
+        '422':
+          description: serial number already taken (also by a deleted book)
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                serial_number:
+                  type: string
+                  pattern: "^[0-9]{6}$"
+                  example: '123456'
+                title:
+                  type: string
+                  maxLength: 255
+                  example: Solaris
+                author:
+                  type: string
+                  maxLength: 255
+                  example: Stanisław Lem
+              required:
+              - serial_number
+              - title
+              - author
+  "/api/v1/books/{serial_number}":
+    parameters:
+    - name: serial_number
+      in: path
+      schema:
+        type: string
+        pattern: "^[0-9]{6}$"
+      example: '000001'
+      required: true
+    get:
+      summary: Shows a book with its full borrowing history
+      tags:
+      - Books
+      responses:
+        '200':
+          description: book with borrowing history
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  book:
+                    "$ref": "#/components/schemas/BookDetails"
+                required:
+                - book
+            application/problem+json:
+              schema:
+                type: object
+                properties:
+                  book:
+                    "$ref": "#/components/schemas/BookDetails"
+                required:
+                - book
+        '404':
+          description: book not found or deleted
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+    delete:
+      summary: Deletes a book
+      tags:
+      - Books
+      description: 'Soft delete: the book disappears from the catalog, its borrowing
+        history is kept. Its serial number is never reused.'
+      responses:
+        '204':
+          description: book deleted
+        '404':
+          description: book not found or already deleted
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        '409':
+          description: book is currently borrowed
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
 components:
   schemas:
     Problem:
@@ -49,6 +213,117 @@ components:
       - title
       - status
       - request_id
+      additionalProperties: false
+    Reader:
+      type: object
+      properties:
+        card_number:
+          type: string
+          pattern: "^[0-9]{6}$"
+          example: '100001'
+        name:
+          type: string
+          example: Anna Nowak
+        email:
+          type: string
+          format: email
+          example: anna.nowak@example.com
+      required:
+      - card_number
+      - name
+      - email
+      additionalProperties: false
+    Borrowing:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 17
+        borrowed_at:
+          type: string
+          format: date-time
+          example: '2026-12-04T10:00:00.000+01:00'
+        due_on:
+          type: string
+          format: date
+          description: 30 days after borrowed_at.
+          example: '2027-01-03'
+        returned_at:
+          type: string
+          format: date-time
+          nullable: true
+          example:
+        reader:
+          "$ref": "#/components/schemas/Reader"
+      required:
+      - id
+      - borrowed_at
+      - due_on
+      - returned_at
+      - reader
+      additionalProperties: false
+    Book:
+      type: object
+      properties:
+        serial_number:
+          type: string
+          pattern: "^[0-9]{6}$"
+          example: '000001'
+        title:
+          type: string
+          example: Solaris
+        author:
+          type: string
+          example: Stanisław Lem
+        status:
+          type: string
+          enum:
+          - available
+          - borrowed
+        current_borrowing:
+          description: The active borrowing, null when the book is available.
+          nullable: true
+          allOf:
+          - "$ref": "#/components/schemas/Borrowing"
+      required:
+      - serial_number
+      - title
+      - author
+      - status
+      - current_borrowing
+    BookDetails:
+      allOf:
+      - "$ref": "#/components/schemas/Book"
+      - type: object
+        properties:
+          borrowings:
+            type: array
+            description: Full borrowing history, newest first.
+            items:
+              "$ref": "#/components/schemas/Borrowing"
+        required:
+        - borrowings
+    PaginationMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 20
+        count:
+          type: integer
+          description: Total number of records.
+          example: 42
+        pages:
+          type: integer
+          example: 3
+      required:
+      - page
+      - limit
+      - count
+      - pages
       additionalProperties: false
     FieldError:
       type: object

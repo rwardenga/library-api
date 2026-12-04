@@ -7,3 +7,4 @@ en:
       conflict: "Conflict"
       validation_error: "Validation failed"
       internal_server_error: "Internal server error"
+      book_currently_borrowed: "Book is currently borrowed"
