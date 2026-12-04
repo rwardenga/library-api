@@ -166,6 +166,17 @@ RSpec.describe "Borrowings" do
     end
   end
 
+  it "does not lend a deleted book" do
+    book = create(:book, :discarded)
+
+    post "/api/v1/borrowings", params: { serial_number: book.serial_number, card_number: create(:reader).card_number }.to_json,
+                               headers: { "CONTENT_TYPE" => "application/json" }
+
+    expect(response).to be_problem("not-found", status: 404)
+    expect(response.parsed_body["detail"]).to eq("Book not found.")
+    expect(book.borrowings).to be_empty
+  end
+
   it "validates pagination together with the filter" do
     get "/api/v1/borrowings", params: { active: "maybe", limit: "abc" }
 
