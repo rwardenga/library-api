@@ -1,11 +1,12 @@
 # Base class for every error the API reports as an RFC 9457 problem.
 #
-# Subclasses declare their problem type and HTTP status once, next to the code
-# that raises them. The type is a stable identifier clients can dispatch on;
-# titles live in config/locales (problems.title.<type>).
+# Subclasses declare their problem type once, next to the code that raises them,
+# and inherit the HTTP status unless they set one. The type is a stable
+# identifier clients can dispatch on; titles live in config/locales
+# (problems.title.<type>).
 #
-#   class Borrowings::BookAlreadyBorrowedError < ApiError
-#     problem type: "book-already-borrowed", status: :conflict
+#   class Borrowings::BookAlreadyBorrowedError < ApiError::Conflict # 409
+#     problem type: "book-already-borrowed"
 #   end
 #
 #   raise Borrowings::BookAlreadyBorrowedError, "Book 123456 is already borrowed"
