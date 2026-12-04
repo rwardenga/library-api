@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_193317) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_193658) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -37,7 +37,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_193317) do
     t.datetime "due_today_reminder_sent_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["book_id"], name: "index_borrowings_on_book_id"
+    t.index ["book_id", "borrowed_at", "id"], name: "index_borrowings_on_book_id_and_borrowed_at_and_id", order: { borrowed_at: :desc, id: :desc }
     t.index ["book_id"], name: "index_borrowings_on_book_id_active", unique: true, where: "(returned_at IS NULL)"
     t.index ["borrowed_at", "id"], name: "index_borrowings_on_borrowed_at_and_id", order: :desc
     t.index ["due_on"], name: "index_borrowings_on_due_on_active", where: "(returned_at IS NULL)"
