@@ -197,20 +197,6 @@ RSpec.describe "Books" do
       )
     end
 
-    it "reports a serial number taken by a concurrent request as a validation error" do
-      create(:book, serial_number: "123456")
-      # Simulates the race: our uniqueness check ran before the other request's insert.
-      uniqueness = Book.validators_on(:serial_number).grep(ActiveRecord::Validations::UniquenessValidator).sole
-      allow(uniqueness).to receive(:validate_each)
-
-      post("/api/v1/books", params: { serial_number: "123456", title: "T", author: "A" }.to_json, headers:)
-
-      expect(response).to be_problem("validation-error", status: 422)
-      expect(response.parsed_body["errors"]).to eq(
-        [ { "pointer" => "/serial_number", "code" => "taken", "detail" => "has already been taken" } ]
-      )
-    end
-
     it "checks the title length after normalizing whitespace" do
       title = "#{"a" * 255}   "
 

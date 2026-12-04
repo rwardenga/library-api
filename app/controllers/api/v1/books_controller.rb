@@ -14,8 +14,7 @@ class Api::V1::BooksController < ApplicationController
   end
 
   def create
-    book = Book.new(validate!(Books::CreateContract))
-    save_book!(book)
+    book = Books::Create.call(**validate!(Books::CreateContract))
 
     render json: BookResource.new(book), status: :created, location: api_v1_book_url(book)
   end
@@ -25,16 +24,5 @@ class Api::V1::BooksController < ApplicationController
     Books::Discard.call(book: Book.find_kept!(serial_number))
 
     head :no_content
-  end
-
-  private
-
-  # A concurrent request may take the serial number after the uniqueness
-  # validation passed: report it exactly as the validation would.
-  def save_book!(book)
-    book.save!
-  rescue ActiveRecord::RecordNotUnique
-    book.errors.add(:serial_number, :taken)
-    raise ActiveRecord::RecordInvalid, book
   end
 end
