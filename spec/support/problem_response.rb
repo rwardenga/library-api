@@ -1,6 +1,7 @@
 # rswag: an error response, documented as application/problem+json with the
-# shared Problem schema narrowed to one `type`. run_test! checks the status and
-# validates the body against that schema, so a different type fails the spec.
+# shared Problem schema narrowed to one `type`. Its run_test! also asserts
+# be_problem(type, status:), so the media type and the body's status are checked
+# too, before any expectations the spec adds in the block.
 #
 #   problem_response "409", "book-already-borrowed", "the book is already borrowed" do
 #     before { create(:borrowing, book:) }
@@ -15,8 +16,21 @@ module ProblemResponse
         { "$ref" => "#/components/schemas/Problem" },
         { type: :object, properties: { type: { type: :string, enum: [ type ] } } }
       ]
+      metadata[:problem] = { type:, status: code.to_i }
+      extend AssertsProblem
 
       instance_exec(&)
+    end
+  end
+
+  module AssertsProblem
+    def run_test!(description = nil, *args, **options, &block)
+      problem = metadata[:problem]
+
+      super(description, *args, **options) do |response|
+        expect(response).to be_problem(problem[:type], status: problem[:status])
+        instance_exec(response, &block) if block
+      end
     end
   end
 end
