@@ -79,8 +79,10 @@ jobs:
         with:
           bundler-cache: true
 
+      # db:test:prepare loads the schema without seeds; db:prepare would seed a
+      # freshly created database, and the specs expect it empty.
       - name: Prepare database
-        run: bin/rails db:prepare
+        run: bin/rails db:test:prepare
 
       - name: Run specs
         run: bundle exec rspec
