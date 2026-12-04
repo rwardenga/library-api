@@ -13,6 +13,8 @@ class Borrowings::Create
   end
 
   def self.already_borrowed(book)
+    # active_borrowing can be nil on the RecordNotUnique path: the conflicting
+    # borrowing may be returned before we reload.
     due = " (due on #{book.active_borrowing.due_on})" if book.active_borrowing
     Borrowings::BookAlreadyBorrowedError.new("Book #{book.serial_number} is already borrowed#{due}.")
   end
