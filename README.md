@@ -114,7 +114,7 @@ Every error uses the [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/r
 ```
 
 - **`type`** is a stable identifier for clients to branch on: `validation-error`, `not-found`, `bad-request`, `book-already-borrowed`, `book-currently-borrowed`, `borrowing-already-returned`, `conflict`, `internal-server-error`.
-- **`request_id`** matches `X-Request-Id` and the logs.
+- **`request_id`** is also in the `X-Request-Id` response header and prefixes every log line of that request. A client may send its own `X-Request-Id` to trace a call end to end. To find a failed request: `docker compose logs web | grep <request_id>`.
 - **Validation errors** list every invalid field, with a JSON Pointer and a stable code:
 
 ```json

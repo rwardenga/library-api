@@ -36,6 +36,9 @@ Rails.application.configure do
   # jobs and logged emails.
   config.logger = ActiveSupport::TaggedLogging.logger($stdout) if ENV["RAILS_LOG_TO_STDOUT"].present?
 
+  # Prefix log lines with the request id, the same one problem responses carry in `request_id`.
+  config.log_tags = [ :request_id ]
+
   # Run jobs through Solid Queue (bin/jobs), same as production.
   config.active_job.queue_adapter = :solid_queue
   config.solid_queue.connects_to = { database: { writing: :queue } }
