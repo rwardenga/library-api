@@ -6,7 +6,8 @@ class Api::V1::BooksController < ApplicationController
   end
 
   def show
-    book = Book.includes(borrowings: :reader, active_borrowing: :reader).find_kept!(params[:serial_number])
+    serial_number = validate!(Books::FindContract)[:serial_number]
+    book = Book.includes(borrowings: :reader, active_borrowing: :reader).find_kept!(serial_number)
 
     render json: BookDetailsResource.new(book)
   end
@@ -19,7 +20,8 @@ class Api::V1::BooksController < ApplicationController
   end
 
   def destroy
-    Books::Discard.call(book: Book.find_kept!(params[:serial_number]))
+    serial_number = validate!(Books::FindContract)[:serial_number]
+    Books::Discard.call(book: Book.find_kept!(serial_number))
 
     head :no_content
   end

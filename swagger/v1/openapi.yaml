@@ -142,6 +142,15 @@ paths:
             application/problem+json:
               schema:
                 "$ref": "#/components/schemas/Problem"
+        '422':
+          description: serial number is not six digits
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
     delete:
       summary: Deletes a book
       tags:
@@ -159,6 +168,12 @@ paths:
                 "$ref": "#/components/schemas/Problem"
         '409':
           description: book is currently borrowed
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        '422':
+          description: serial number is not six digits
           content:
             application/problem+json:
               schema:

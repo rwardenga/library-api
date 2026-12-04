@@ -134,6 +134,18 @@ RSpec.describe "Books" do
           expect(response.parsed_body["detail"]).to eq("Book not found.")
         end
       end
+
+      response "422", "serial number is not six digits" do
+        schema "$ref" => "#/components/schemas/Problem"
+        let(:serial_number) { "12345a" }
+
+        run_test! do
+          expect(response).to be_problem("validation-error", status: 422)
+          expect(response.parsed_body["errors"]).to eq(
+            [ { "pointer" => "/serial_number", "code" => "invalid", "detail" => "is in invalid format" } ]
+          )
+        end
+      end
     end
 
     delete "Deletes a book" do
@@ -167,6 +179,13 @@ RSpec.describe "Books" do
           expect(response).to be_problem("book-currently-borrowed", status: 409)
           expect(book.reload).not_to be_discarded
         end
+      end
+
+      response "422", "serial number is not six digits" do
+        schema "$ref" => "#/components/schemas/Problem"
+        let(:serial_number) { "1234567" }
+
+        run_test! { expect(response).to be_problem("validation-error", status: 422) }
       end
     end
   end
