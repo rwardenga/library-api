@@ -6,5 +6,6 @@ class Reader < ApplicationRecord
 
   validates :card_number, presence: true, format: { with: LibraryNumber::FORMAT }, uniqueness: true
   validates :name, presence: true, length: { maximum: 255 }
-  validates :email, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP }, uniqueness: { case_sensitive: false }
+  validates :email, presence: true, length: { maximum: 255 }, format: { with: URI::MailTo::EMAIL_REGEXP },
+                    uniqueness: { case_sensitive: false }
 end

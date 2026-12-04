@@ -6,6 +6,7 @@ RSpec.describe Reader do
     it { is_expected.to validate_presence_of(:name) }
     it { is_expected.to validate_presence_of(:email) }
     it { is_expected.to validate_length_of(:name).is_at_most(255) }
+    it { is_expected.to validate_length_of(:email).is_at_most(255) }
     it { is_expected.to validate_uniqueness_of(:card_number).ignoring_case_sensitivity }
     it { is_expected.to allow_value("000042").for(:card_number) }
     it { is_expected.not_to allow_values("42", "abcdef").for(:card_number) }
@@ -36,6 +37,14 @@ RSpec.describe Reader do
 
     it "rejects a malformed card number" do
       expect { create(:reader).update_column(:card_number, "1") }.to raise_error(ActiveRecord::CheckViolation)
+    end
+
+    it "rejects an empty email" do
+      expect { create(:reader).update_column(:email, "") }.to raise_error(ActiveRecord::CheckViolation)
+    end
+
+    it "rejects an email longer than 255 characters" do
+      expect { create(:reader).update_column(:email, "#{"a" * 244}@example.com") }.to raise_error(ActiveRecord::CheckViolation)
     end
   end
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_141132) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_193317) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -54,6 +54,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_141132) do
     t.index "lower((email)::text)", name: "index_readers_on_lower_email", unique: true
     t.index ["card_number"], name: "index_readers_on_card_number", unique: true
     t.check_constraint "card_number::text ~ '^[0-9]{6}$'::text", name: "readers_card_number_format"
+    t.check_constraint "char_length(email::text) >= 1 AND char_length(email::text) <= 255", name: "readers_email_length"
     t.check_constraint "char_length(name::text) >= 1 AND char_length(name::text) <= 255", name: "readers_name_length"
   end
 
