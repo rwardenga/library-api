@@ -1,6 +1,6 @@
 class Api::V1::BorrowingsController < ApplicationController
   def index
-    filter = validate!(Borrowings::IndexContract, request.query_parameters)
+    filter = validate!(Borrowings::IndexContract)
     scope = Borrowing.includes(:book, :reader).order(borrowed_at: :desc, id: :desc)
     scope = filter[:active] ? scope.active : scope.returned if filter.key?(:active)
     pagy, borrowings = pagy(:offset, scope)

@@ -4,8 +4,8 @@
 module ContractValidation
   private
 
-  def validate!(contract, input = params.to_unsafe_h)
-    result = contract.call(input)
+  def validate!(contract)
+    result = contract.call(params.to_unsafe_h)
     raise ApiError::ValidationFailed.from_dry_schema(result) if result.failure?
 
     result.to_h
