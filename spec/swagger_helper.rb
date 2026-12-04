@@ -50,8 +50,9 @@ RSpec.configure do |config|
             required: %w[card_number name email],
             additionalProperties: false
           },
-          Borrowing: {
+          BookBorrowing: {
             type: :object,
+            description: "A borrowing nested in its book.",
             properties: {
               id: { type: :integer, example: 17 },
               borrowed_at: { type: :string, format: "date-time", example: "2026-12-04T10:00:00.000+01:00" },
@@ -60,6 +61,29 @@ RSpec.configure do |config|
               reader: { "$ref" => "#/components/schemas/Reader" }
             },
             required: %w[id borrowed_at due_on returned_at reader],
+            additionalProperties: false
+          },
+          BookSummary: {
+            type: :object,
+            properties: {
+              serial_number: { type: :string, pattern: "^[0-9]{6}$", example: "000001" },
+              title: { type: :string, example: "Solaris" },
+              author: { type: :string, example: "Stanisław Lem" }
+            },
+            required: %w[serial_number title author],
+            additionalProperties: false
+          },
+          Borrowing: {
+            type: :object,
+            properties: {
+              id: { type: :integer, example: 17 },
+              borrowed_at: { type: :string, format: "date-time", example: "2026-12-04T10:00:00.000+01:00" },
+              due_on: { type: :string, format: :date, description: "30 days after borrowed_at.", example: "2027-01-03" },
+              returned_at: { type: :string, format: "date-time", nullable: true, example: nil },
+              book: { "$ref" => "#/components/schemas/BookSummary" },
+              reader: { "$ref" => "#/components/schemas/Reader" }
+            },
+            required: %w[id borrowed_at due_on returned_at book reader],
             additionalProperties: false
           },
           Book: {
@@ -72,7 +96,7 @@ RSpec.configure do |config|
               current_borrowing: {
                 description: "The active borrowing, null when the book is available.",
                 nullable: true,
-                allOf: [ { "$ref" => "#/components/schemas/Borrowing" } ]
+                allOf: [ { "$ref" => "#/components/schemas/BookBorrowing" } ]
               }
             },
             # No additionalProperties: false, BookDetails extends it via allOf.
@@ -87,7 +111,7 @@ RSpec.configure do |config|
                   borrowings: {
                     type: :array,
                     description: "Full borrowing history, newest first.",
-                    items: { "$ref" => "#/components/schemas/Borrowing" }
+                    items: { "$ref" => "#/components/schemas/BookBorrowing" }
                   }
                 },
                 required: %w[borrowings]

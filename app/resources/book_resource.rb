@@ -5,5 +5,5 @@ class BookResource
 
   attributes :serial_number, :title, :author, :status
 
-  one :current_borrowing, source: proc { active_borrowing }, resource: BorrowingResource
+  one :current_borrowing, source: proc { active_borrowing }, resource: BookBorrowingResource
 end

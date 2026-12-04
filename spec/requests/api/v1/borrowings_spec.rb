@@ -1,0 +1,172 @@
+require "swagger_helper"
+
+RSpec.describe "Borrowings" do
+  path "/api/v1/borrowings" do
+    get "Lists borrowings" do
+      tags "Borrowings"
+      description "Newest first, paginated."
+      produces "application/json", "application/problem+json"
+      parameter name: :active, in: :query, required: false, schema: { type: :boolean },
+                description: "true: only books not yet returned, false: only returned ones. Omit for all."
+      parameter name: :page, in: :query, required: false, schema: { type: :integer, minimum: 1, default: 1 }
+      parameter name: :limit, in: :query, required: false, schema: { type: :integer, minimum: 1, maximum: 100, default: 20 }
+
+      let!(:active_borrowing) { create(:borrowing, borrowed_at: 1.day.ago) }
+      let!(:returned_borrowing) { create(:borrowing, :returned, borrowed_at: 2.months.ago) }
+
+      response "200", "all borrowings" do
+        schema type: :object,
+               properties: {
+                 borrowings: { type: :array, items: { "$ref" => "#/components/schemas/Borrowing" } },
+                 meta: { "$ref" => "#/components/schemas/PaginationMeta" }
+               },
+               required: %w[borrowings meta]
+
+        run_test! do
+          expect(response.parsed_body["borrowings"].pluck("id")).to eq([ active_borrowing.id, returned_borrowing.id ])
+          expect(response.parsed_body["meta"]).to include("count" => 2)
+        end
+      end
+
+      response "200", "only active borrowings" do
+        let(:active) { true }
+
+        run_test! do
+          expect(response.parsed_body["borrowings"].pluck("id")).to eq([ active_borrowing.id ])
+        end
+      end
+
+      response "200", "only returned borrowings" do
+        let(:active) { false }
+
+        run_test! do
+          expect(response.parsed_body["borrowings"].pluck("id")).to eq([ returned_borrowing.id ])
+        end
+      end
+
+      response "422", "invalid filter" do
+        schema "$ref" => "#/components/schemas/Problem"
+        let(:active) { "maybe" }
+
+        run_test! do
+          expect(response).to be_problem("validation-error", status: 422)
+          expect(response.parsed_body["errors"]).to eq(
+            [ { "pointer" => "/active", "code" => "invalid_type", "detail" => "must be boolean" } ]
+          )
+        end
+      end
+    end
+
+    post "Borrows a book" do
+      tags "Borrowings"
+      description "Lends a book to a reader for 30 days. Email reminders go out 3 days before the due date and on it."
+      consumes "application/json"
+      produces "application/json", "application/problem+json"
+      parameter name: :body, in: :body, schema: {
+        type: :object,
+        properties: {
+          serial_number: { type: :string, pattern: "^[0-9]{6}$", example: "000001" },
+          card_number: { type: :string, pattern: "^[0-9]{6}$", example: "100001" }
+        },
+        required: %w[serial_number card_number]
+      }
+
+      let(:book) { create(:book) }
+      let(:reader) { create(:reader) }
+      let(:body) { { serial_number: book.serial_number, card_number: reader.card_number } }
+
+      response "201", "book borrowed" do
+        schema type: :object, properties: { borrowing: { "$ref" => "#/components/schemas/Borrowing" } }, required: %w[borrowing]
+
+        before { travel_to(Time.zone.parse("2026-12-04 10:00")) }
+
+        run_test! do
+          expect(response.parsed_body["borrowing"]).to include(
+            "due_on" => "2027-01-03",
+            "returned_at" => nil,
+            "book" => include("serial_number" => book.serial_number),
+            "reader" => include("card_number" => reader.card_number)
+          )
+          expect(book.reload).to be_borrowed
+        end
+      end
+
+      response "404", "book or reader not found" do
+        schema "$ref" => "#/components/schemas/Problem"
+        let(:body) { { serial_number: book.serial_number, card_number: "999999" } }
+
+        run_test! do
+          expect(response).to be_problem("not-found", status: 404)
+          expect(response.parsed_body["detail"]).to eq("Reader not found.")
+        end
+      end
+
+      response "409", "book already borrowed" do
+        schema "$ref" => "#/components/schemas/Problem"
+
+        before { create(:borrowing, book:) }
+
+        run_test! do
+          expect(response).to be_problem("book-already-borrowed", status: 409)
+        end
+      end
+
+      response "422", "invalid request body" do
+        schema "$ref" => "#/components/schemas/Problem"
+        let(:body) { { serial_number: "1", card_number: 100_001 } }
+
+        run_test! do
+          expect(response).to be_problem("validation-error", status: 422)
+          expect(response.parsed_body["errors"].pluck("pointer", "code")).to contain_exactly(
+            [ "/serial_number", "invalid" ], [ "/card_number", "invalid_type" ]
+          )
+        end
+      end
+    end
+  end
+
+  path "/api/v1/borrowings/{id}/return" do
+    parameter name: :id, in: :path, schema: { type: :integer }
+
+    patch "Returns a borrowed book" do
+      tags "Borrowings"
+      produces "application/json", "application/problem+json"
+
+      let(:borrowing) { create(:borrowing) }
+      let(:id) { borrowing.id }
+
+      response "200", "book returned" do
+        schema type: :object, properties: { borrowing: { "$ref" => "#/components/schemas/Borrowing" } }, required: %w[borrowing]
+
+        run_test! do
+          expect(response.parsed_body.dig("borrowing", "returned_at")).to be_present
+          expect(borrowing.book.reload).not_to be_borrowed
+        end
+      end
+
+      response "404", "borrowing not found" do
+        schema "$ref" => "#/components/schemas/Problem"
+        let(:id) { 0 }
+
+        run_test! { expect(response).to be_problem("not-found", status: 404) }
+      end
+
+      response "409", "already returned" do
+        schema "$ref" => "#/components/schemas/Problem"
+        let(:borrowing) { create(:borrowing, :returned) }
+
+        run_test! { expect(response).to be_problem("borrowing-already-returned", status: 409) }
+      end
+    end
+  end
+
+  describe "query count" do
+    it "does not grow with the number of borrowings (no N+1)" do
+      create_list(:borrowing, 2)
+      baseline = count_queries { get "/api/v1/borrowings" }
+      create_list(:borrowing, 3)
+
+      expect(count_queries { get "/api/v1/borrowings" }).to eq(baseline)
+    end
+  end
+end

@@ -176,6 +176,194 @@ paths:
             application/problem+json:
               schema:
                 "$ref": "#/components/schemas/Problem"
+  "/api/v1/borrowings":
+    get:
+      summary: Lists borrowings
+      tags:
+      - Borrowings
+      description: Newest first, paginated.
+      parameters:
+      - name: active
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: 'true: only books not yet returned, false: only returned ones.
+          Omit for all.'
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: only returned borrowings
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  borrowings:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/Borrowing"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - borrowings
+                - meta
+            application/problem+json:
+              schema:
+                type: object
+                properties:
+                  borrowings:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/Borrowing"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - borrowings
+                - meta
+        '422':
+          description: invalid filter
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+    post:
+      summary: Borrows a book
+      tags:
+      - Borrowings
+      description: Lends a book to a reader for 30 days. Email reminders go out 3
+        days before the due date and on it.
+      parameters: []
+      responses:
+        '201':
+          description: book borrowed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  borrowing:
+                    "$ref": "#/components/schemas/Borrowing"
+                required:
+                - borrowing
+            application/problem+json:
+              schema:
+                type: object
+                properties:
+                  borrowing:
+                    "$ref": "#/components/schemas/Borrowing"
+                required:
+                - borrowing
+        '404':
+          description: book or reader not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        '409':
+          description: book already borrowed
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        '422':
+          description: invalid request body
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                serial_number:
+                  type: string
+                  pattern: "^[0-9]{6}$"
+                  example: '000001'
+                card_number:
+                  type: string
+                  pattern: "^[0-9]{6}$"
+                  example: '100001'
+              required:
+              - serial_number
+              - card_number
+  "/api/v1/borrowings/{id}/return":
+    parameters:
+    - name: id
+      in: path
+      schema:
+        type: integer
+      required: true
+    patch:
+      summary: Returns a borrowed book
+      tags:
+      - Borrowings
+      responses:
+        '200':
+          description: book returned
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  borrowing:
+                    "$ref": "#/components/schemas/Borrowing"
+                required:
+                - borrowing
+            application/problem+json:
+              schema:
+                type: object
+                properties:
+                  borrowing:
+                    "$ref": "#/components/schemas/Borrowing"
+                required:
+                - borrowing
+        '404':
+          description: borrowing not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        '409':
+          description: already returned
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
 components:
   schemas:
     Problem:
@@ -233,8 +421,9 @@ components:
       - name
       - email
       additionalProperties: false
-    Borrowing:
+    BookBorrowing:
       type: object
+      description: A borrowing nested in its book.
       properties:
         id:
           type: integer
@@ -262,6 +451,56 @@ components:
       - returned_at
       - reader
       additionalProperties: false
+    BookSummary:
+      type: object
+      properties:
+        serial_number:
+          type: string
+          pattern: "^[0-9]{6}$"
+          example: '000001'
+        title:
+          type: string
+          example: Solaris
+        author:
+          type: string
+          example: Stanisław Lem
+      required:
+      - serial_number
+      - title
+      - author
+      additionalProperties: false
+    Borrowing:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 17
+        borrowed_at:
+          type: string
+          format: date-time
+          example: '2026-12-04T10:00:00.000+01:00'
+        due_on:
+          type: string
+          format: date
+          description: 30 days after borrowed_at.
+          example: '2027-01-03'
+        returned_at:
+          type: string
+          format: date-time
+          nullable: true
+          example:
+        book:
+          "$ref": "#/components/schemas/BookSummary"
+        reader:
+          "$ref": "#/components/schemas/Reader"
+      required:
+      - id
+      - borrowed_at
+      - due_on
+      - returned_at
+      - book
+      - reader
+      additionalProperties: false
     Book:
       type: object
       properties:
@@ -284,7 +523,7 @@ components:
           description: The active borrowing, null when the book is available.
           nullable: true
           allOf:
-          - "$ref": "#/components/schemas/Borrowing"
+          - "$ref": "#/components/schemas/BookBorrowing"
       required:
       - serial_number
       - title
@@ -300,7 +539,7 @@ components:
             type: array
             description: Full borrowing history, newest first.
             items:
-              "$ref": "#/components/schemas/Borrowing"
+              "$ref": "#/components/schemas/BookBorrowing"
         required:
         - borrowings
     PaginationMeta:
