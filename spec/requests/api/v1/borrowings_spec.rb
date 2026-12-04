@@ -5,7 +5,7 @@ RSpec.describe "Borrowings" do
     get "Lists borrowings" do
       tags "Borrowings"
       description "Newest first, paginated."
-      produces "application/json", "application/problem+json"
+      produces "application/json"
       parameter name: :active, in: :query, required: false, schema: { type: :boolean },
                 description: "true: only books not yet returned, false: only returned ones. Omit for all."
       parameter "$ref" => "#/components/parameters/Page"
@@ -14,7 +14,7 @@ RSpec.describe "Borrowings" do
       let!(:active_borrowing) { create(:borrowing, borrowed_at: 1.day.ago) }
       let!(:returned_borrowing) { create(:borrowing, :returned, borrowed_at: 2.months.ago) }
 
-      response "200", "all borrowings" do
+      response "200", "borrowings, newest first" do
         schema type: :object,
                properties: {
                  borrowings: { type: :array, items: { "$ref" => "#/components/schemas/Borrowing" } },
@@ -28,24 +28,7 @@ RSpec.describe "Borrowings" do
         end
       end
 
-      response "200", "only active borrowings" do
-        let(:active) { true }
-
-        run_test! do
-          expect(response.parsed_body["borrowings"].pluck("id")).to eq([ active_borrowing.id ])
-        end
-      end
-
-      response "200", "only returned borrowings" do
-        let(:active) { false }
-
-        run_test! do
-          expect(response.parsed_body["borrowings"].pluck("id")).to eq([ returned_borrowing.id ])
-        end
-      end
-
-      response "422", "invalid filter" do
-        schema "$ref" => "#/components/schemas/Problem"
+      problem_response "422", "invalid filter or pagination" do
         let(:active) { "maybe" }
 
         run_test! do
@@ -61,7 +44,7 @@ RSpec.describe "Borrowings" do
       tags "Borrowings"
       description "Lends a book to a reader for 30 days. Email reminders go out 3 days before the due date and on it."
       consumes "application/json"
-      produces "application/json", "application/problem+json"
+      produces "application/json"
       parameter name: :body, in: :body, schema: {
         type: :object,
         properties: {
@@ -91,8 +74,7 @@ RSpec.describe "Borrowings" do
         end
       end
 
-      response "404", "book or reader not found" do
-        schema "$ref" => "#/components/schemas/Problem"
+      problem_response "404", "book or reader not found" do
         let(:body) { { serial_number: book.serial_number, card_number: "999999" } }
 
         run_test! do
@@ -101,9 +83,7 @@ RSpec.describe "Borrowings" do
         end
       end
 
-      response "409", "book already borrowed" do
-        schema "$ref" => "#/components/schemas/Problem"
-
+      problem_response "409", "book already borrowed" do
         before { create(:borrowing, book:) }
 
         run_test! do
@@ -111,8 +91,7 @@ RSpec.describe "Borrowings" do
         end
       end
 
-      response "422", "invalid request body" do
-        schema "$ref" => "#/components/schemas/Problem"
+      problem_response "422", "invalid request body" do
         let(:body) { { serial_number: "1", card_number: 100_001 } }
 
         run_test! do
@@ -130,7 +109,7 @@ RSpec.describe "Borrowings" do
 
     patch "Returns a borrowed book" do
       tags "Borrowings"
-      produces "application/json", "application/problem+json"
+      produces "application/json"
 
       let(:borrowing) { create(:borrowing) }
       let(:id) { borrowing.id }
@@ -144,22 +123,19 @@ RSpec.describe "Borrowings" do
         end
       end
 
-      response "404", "borrowing not found" do
-        schema "$ref" => "#/components/schemas/Problem"
+      problem_response "404", "borrowing not found" do
         let(:id) { 0 }
 
         run_test! { expect(response).to be_problem("not-found", status: 404) }
       end
 
-      response "409", "already returned" do
-        schema "$ref" => "#/components/schemas/Problem"
+      problem_response "409", "already returned" do
         let(:borrowing) { create(:borrowing, :returned) }
 
         run_test! { expect(response).to be_problem("borrowing-already-returned", status: 409) }
       end
 
-      response "422", "id is not an integer" do
-        schema "$ref" => "#/components/schemas/Problem"
+      problem_response "422", "id is not an integer" do
         let(:id) { "#{borrowing.id}abc" }
 
         run_test! do
@@ -170,6 +146,23 @@ RSpec.describe "Borrowings" do
           expect(borrowing.reload).to be_active
         end
       end
+    end
+  end
+
+  describe "GET /api/v1/borrowings filter" do
+    let!(:active_borrowing) { create(:borrowing, borrowed_at: 1.day.ago) }
+    let!(:returned_borrowing) { create(:borrowing, :returned, borrowed_at: 2.months.ago) }
+
+    it "lists only active borrowings with active=true" do
+      get "/api/v1/borrowings", params: { active: true }
+
+      expect(response.parsed_body["borrowings"].pluck("id")).to eq([ active_borrowing.id ])
+    end
+
+    it "lists only returned borrowings with active=false" do
+      get "/api/v1/borrowings", params: { active: false }
+
+      expect(response.parsed_body["borrowings"].pluck("id")).to eq([ returned_borrowing.id ])
     end
   end
 

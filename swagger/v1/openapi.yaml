@@ -24,22 +24,9 @@ paths:
       - "$ref": "#/components/parameters/Limit"
       responses:
         '200':
-          description: second page
+          description: books
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  books:
-                    type: array
-                    items:
-                      "$ref": "#/components/schemas/Book"
-                  meta:
-                    "$ref": "#/components/schemas/PaginationMeta"
-                required:
-                - books
-                - meta
-            application/problem+json:
               schema:
                 type: object
                 properties:
@@ -55,9 +42,6 @@ paths:
         '422':
           description: invalid pagination
           content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/Problem"
             application/problem+json:
               schema:
                 "$ref": "#/components/schemas/Problem"
@@ -83,20 +67,10 @@ paths:
                     "$ref": "#/components/schemas/Book"
                 required:
                 - book
-            application/problem+json:
-              schema:
-                type: object
-                properties:
-                  book:
-                    "$ref": "#/components/schemas/Book"
-                required:
-                - book
         '422':
-          description: serial number already taken (also by a deleted book)
+          description: invalid request body, or serial number already taken (also
+            by a deleted book)
           content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/Problem"
             application/problem+json:
               schema:
                 "$ref": "#/components/schemas/Problem"
@@ -147,29 +121,15 @@ paths:
                     "$ref": "#/components/schemas/BookDetails"
                 required:
                 - book
-            application/problem+json:
-              schema:
-                type: object
-                properties:
-                  book:
-                    "$ref": "#/components/schemas/BookDetails"
-                required:
-                - book
         '404':
           description: book not found or deleted
           content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/Problem"
             application/problem+json:
               schema:
                 "$ref": "#/components/schemas/Problem"
         '422':
           description: serial number is not six digits
           content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/Problem"
             application/problem+json:
               schema:
                 "$ref": "#/components/schemas/Problem"
@@ -218,22 +178,9 @@ paths:
       - "$ref": "#/components/parameters/Limit"
       responses:
         '200':
-          description: only returned borrowings
+          description: borrowings, newest first
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  borrowings:
-                    type: array
-                    items:
-                      "$ref": "#/components/schemas/Borrowing"
-                  meta:
-                    "$ref": "#/components/schemas/PaginationMeta"
-                required:
-                - borrowings
-                - meta
-            application/problem+json:
               schema:
                 type: object
                 properties:
@@ -247,11 +194,8 @@ paths:
                 - borrowings
                 - meta
         '422':
-          description: invalid filter
+          description: invalid filter or pagination
           content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/Problem"
             application/problem+json:
               schema:
                 "$ref": "#/components/schemas/Problem"
@@ -274,38 +218,21 @@ paths:
                     "$ref": "#/components/schemas/Borrowing"
                 required:
                 - borrowing
-            application/problem+json:
-              schema:
-                type: object
-                properties:
-                  borrowing:
-                    "$ref": "#/components/schemas/Borrowing"
-                required:
-                - borrowing
         '404':
           description: book or reader not found
           content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/Problem"
             application/problem+json:
               schema:
                 "$ref": "#/components/schemas/Problem"
         '409':
           description: book already borrowed
           content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/Problem"
             application/problem+json:
               schema:
                 "$ref": "#/components/schemas/Problem"
         '422':
           description: invalid request body
           content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/Problem"
             application/problem+json:
               schema:
                 "$ref": "#/components/schemas/Problem"
@@ -349,38 +276,21 @@ paths:
                     "$ref": "#/components/schemas/Borrowing"
                 required:
                 - borrowing
-            application/problem+json:
-              schema:
-                type: object
-                properties:
-                  borrowing:
-                    "$ref": "#/components/schemas/Borrowing"
-                required:
-                - borrowing
         '404':
           description: borrowing not found
           content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/Problem"
             application/problem+json:
               schema:
                 "$ref": "#/components/schemas/Problem"
         '409':
           description: already returned
           content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/Problem"
             application/problem+json:
               schema:
                 "$ref": "#/components/schemas/Problem"
         '422':
           description: id is not an integer
           content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/Problem"
             application/problem+json:
               schema:
                 "$ref": "#/components/schemas/Problem"

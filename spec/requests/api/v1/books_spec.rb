@@ -5,7 +5,7 @@ RSpec.describe "Books" do
     get "Lists books with their availability" do
       tags "Books"
       description "Books in the catalog (deleted books excluded), ordered by serial number, paginated."
-      produces "application/json", "application/problem+json"
+      produces "application/json"
       parameter "$ref" => "#/components/parameters/Page"
       parameter "$ref" => "#/components/parameters/Limit"
 
@@ -33,20 +33,7 @@ RSpec.describe "Books" do
         end
       end
 
-      response "200", "second page" do
-        let(:page) { 2 }
-        let(:limit) { 2 }
-
-        before { create_list(:book, 3) }
-
-        run_test! do
-          expect(response.parsed_body["books"].size).to eq(1)
-          expect(response.parsed_body["meta"]).to include("page" => 2, "pages" => 2, "count" => 3)
-        end
-      end
-
-      response "422", "invalid pagination" do
-        schema "$ref" => "#/components/schemas/Problem"
+      problem_response "422", "invalid pagination" do
         let(:page) { 0 }
         let(:limit) { 101 }
 
@@ -62,7 +49,7 @@ RSpec.describe "Books" do
     post "Adds a book" do
       tags "Books"
       consumes "application/json"
-      produces "application/json", "application/problem+json"
+      produces "application/json"
       parameter name: :body, in: :body, schema: {
         type: :object,
         properties: {
@@ -86,8 +73,7 @@ RSpec.describe "Books" do
         end
       end
 
-      response "422", "invalid request body" do
-        schema "$ref" => "#/components/schemas/Problem"
+      problem_response "422", "invalid request body, or serial number already taken (also by a deleted book)" do
         let(:body) { { serial_number: "12a", title: 123 } }
 
         run_test! do
@@ -99,19 +85,6 @@ RSpec.describe "Books" do
           )
         end
       end
-
-      response "422", "serial number already taken (also by a deleted book)" do
-        schema "$ref" => "#/components/schemas/Problem"
-
-        before { create(:book, :discarded, serial_number: "123456") }
-
-        run_test! do
-          expect(response).to be_problem("validation-error", status: 422)
-          expect(response.parsed_body["errors"]).to eq(
-            [ { "pointer" => "/serial_number", "code" => "taken", "detail" => "has already been taken" } ]
-          )
-        end
-      end
     end
   end
 
@@ -120,7 +93,7 @@ RSpec.describe "Books" do
 
     get "Shows a book with its full borrowing history" do
       tags "Books"
-      produces "application/json", "application/problem+json"
+      produces "application/json"
 
       response "200", "book with borrowing history" do
         schema type: :object, properties: { book: { "$ref" => "#/components/schemas/BookDetails" } }, required: %w[book]
@@ -138,8 +111,7 @@ RSpec.describe "Books" do
         end
       end
 
-      response "404", "book not found or deleted" do
-        schema "$ref" => "#/components/schemas/Problem"
+      problem_response "404", "book not found or deleted" do
         let(:serial_number) { create(:book, :discarded).serial_number }
 
         run_test! do
@@ -148,8 +120,7 @@ RSpec.describe "Books" do
         end
       end
 
-      response "422", "serial number is not six digits" do
-        schema "$ref" => "#/components/schemas/Problem"
+      problem_response "422", "serial number is not six digits" do
         let(:serial_number) { "12345a" }
 
         run_test! do
@@ -165,7 +136,7 @@ RSpec.describe "Books" do
       tags "Books"
       description "Soft delete: the book disappears from the catalog, its borrowing history is kept. " \
                   "Its serial number is never reused."
-      produces "application/problem+json"
+      produces "application/json"
 
       response "204", "book deleted" do
         let(:book) { create(:book) }
@@ -176,15 +147,13 @@ RSpec.describe "Books" do
         end
       end
 
-      response "404", "book not found or already deleted" do
-        schema "$ref" => "#/components/schemas/Problem"
+      problem_response "404", "book not found or already deleted" do
         let(:serial_number) { create(:book, :discarded).serial_number }
 
         run_test! { expect(response).to be_problem("not-found", status: 404) }
       end
 
-      response "409", "book is currently borrowed" do
-        schema "$ref" => "#/components/schemas/Problem"
+      problem_response "409", "book is currently borrowed" do
         let(:book) { create(:book, :borrowed) }
         let(:serial_number) { book.serial_number }
 
@@ -194,8 +163,7 @@ RSpec.describe "Books" do
         end
       end
 
-      response "422", "serial number is not six digits" do
-        schema "$ref" => "#/components/schemas/Problem"
+      problem_response "422", "serial number is not six digits" do
         let(:serial_number) { "1234567" }
 
         run_test! { expect(response).to be_problem("validation-error", status: 422) }
@@ -203,8 +171,30 @@ RSpec.describe "Books" do
     end
   end
 
+  describe "GET /api/v1/books" do
+    it "returns the requested page" do
+      create_list(:book, 3)
+
+      get "/api/v1/books", params: { page: 2, limit: 2 }
+
+      expect(response.parsed_body["books"].size).to eq(1)
+      expect(response.parsed_body["meta"]).to include("page" => 2, "pages" => 2, "count" => 3)
+    end
+  end
+
   describe "POST /api/v1/books edge cases" do
     let(:headers) { { "CONTENT_TYPE" => "application/json" } }
+
+    it "reports a serial number taken by a deleted book as a validation error" do
+      create(:book, :discarded, serial_number: "123456")
+
+      post("/api/v1/books", params: { serial_number: "123456", title: "T", author: "A" }.to_json, headers:)
+
+      expect(response).to be_problem("validation-error", status: 422)
+      expect(response.parsed_body["errors"]).to eq(
+        [ { "pointer" => "/serial_number", "code" => "taken", "detail" => "has already been taken" } ]
+      )
+    end
 
     it "reports a serial number taken by a concurrent request as a validation error" do
       create(:book, serial_number: "123456")
