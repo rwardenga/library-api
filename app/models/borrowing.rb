@@ -19,6 +19,6 @@ class Borrowing < ApplicationRecord
   def returned_after_borrowed
     return if returned_at.nil? || borrowed_at.nil? || returned_at >= borrowed_at
 
-    errors.add(:returned_at, :before_borrowed_at, message: "can't be before the borrow date")
+    errors.add(:returned_at, :invalid, message: "can't be before the borrow date")
   end
 end

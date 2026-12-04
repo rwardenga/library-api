@@ -16,6 +16,16 @@ RSpec.describe Borrowings::Return do
     )
   end
 
+  it "locks the book, like the other services that change its state" do
+    borrowing = create(:borrowing)
+    book = borrowing.book
+    allow(book).to receive(:with_lock).and_call_original
+
+    described_class.call(borrowing:)
+
+    expect(book).to have_received(:with_lock)
+  end
+
   it "sees a return made after the borrowing was loaded" do
     borrowing = create(:borrowing)
     Borrowing.find(borrowing.id).update!(returned_at: Time.current)

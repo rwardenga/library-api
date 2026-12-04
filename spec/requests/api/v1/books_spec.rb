@@ -171,6 +171,36 @@ RSpec.describe "Books" do
     end
   end
 
+  describe "POST /api/v1/books edge cases" do
+    let(:headers) { { "CONTENT_TYPE" => "application/json" } }
+
+    it "reports a serial number taken by a concurrent request as a validation error" do
+      allow(Book).to receive(:create!).and_raise(ActiveRecord::RecordNotUnique)
+
+      post("/api/v1/books", params: { serial_number: "123456", title: "T", author: "A" }.to_json, headers:)
+
+      expect(response).to be_problem("validation-error", status: 422)
+      expect(response.parsed_body["errors"]).to eq(
+        [ { "pointer" => "/serial_number", "code" => "taken", "detail" => "has already been taken" } ]
+      )
+    end
+
+    it "checks the title length after normalizing whitespace" do
+      title = "#{"a" * 255}   "
+
+      post("/api/v1/books", params: { serial_number: "123456", title:, author: "A" }.to_json, headers:)
+
+      expect(response).to have_http_status(:created)
+      expect(Book.last.title.length).to eq(255)
+    end
+
+    it "rejects a title longer than 255 characters as too_long" do
+      post("/api/v1/books", params: { serial_number: "123456", title: "a" * 256, author: "A" }.to_json, headers:)
+
+      expect(response.parsed_body["errors"]).to contain_exactly(include("pointer" => "/title", "code" => "too_long"))
+    end
+  end
+
   describe "query count" do
     it "does not grow with the number of books (no N+1)" do
       create_list(:book, 2, :borrowed)

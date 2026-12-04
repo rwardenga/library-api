@@ -10,7 +10,7 @@ RSpec.describe Borrowing do
     borrowing.returned_at = borrowing.borrowed_at - 1.minute
 
     expect(borrowing).not_to be_valid
-    expect(borrowing.errors.details[:returned_at]).to include(error: :before_borrowed_at)
+    expect(borrowing.errors.details[:returned_at]).to include(error: :invalid)
   end
 
   describe ".due_on_for" do

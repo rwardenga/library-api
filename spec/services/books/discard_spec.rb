@@ -23,6 +23,14 @@ RSpec.describe Books::Discard do
     expect(book.reload).not_to be_discarded
   end
 
+  it "refuses a book deleted by a concurrent request, keeping the original deletion time" do
+    book = create(:book)
+    Book.find(book.id).update!(discarded_at: 1.hour.ago)
+
+    expect { described_class.call(book:) }.to raise_error(ApiError::NotFound, "Book not found.")
+    expect(book.reload.discarded_at).to be_within(1.second).of(1.hour.ago)
+  end
+
   it "sees a borrowing created after the book was loaded" do
     book = create(:book)
     book.borrowed? # caches active_borrowing as nil
