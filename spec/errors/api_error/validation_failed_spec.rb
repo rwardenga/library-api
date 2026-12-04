@@ -18,6 +18,7 @@ RSpec.describe ApiError::ValidationFailed do
         required(:author).filled(:string)
         optional(:tags).array(:string)
         optional(:copies).filled(:integer, gt?: 0)
+        optional(:shelf).filled(:integer, :even?)
       end
     end
 
@@ -38,10 +39,16 @@ RSpec.describe ApiError::ValidationFailed do
       expect(errors.to_h { |e| [ e[:pointer], e[:code] ] }).to eq("/serial_number" => "blank", "/title" => "invalid_type")
     end
 
-    it "passes unknown predicates through, without the question mark" do
+    it "translates comparison predicates to Rails numericality types" do
       result = schema.call(serial_number: "123456", title: "ok", author: "x", copies: 0)
 
-      expect(described_class.from_dry_schema(result).errors).to contain_exactly(include(pointer: "/copies", code: "gt"))
+      expect(described_class.from_dry_schema(result).errors).to contain_exactly(include(pointer: "/copies", code: "greater_than"))
+    end
+
+    it "passes unknown predicates through, without the question mark" do
+      result = schema.call(serial_number: "123456", title: "ok", author: "x", shelf: 3)
+
+      expect(described_class.from_dry_schema(result).errors).to contain_exactly(include(pointer: "/shelf", code: "even"))
     end
   end
 

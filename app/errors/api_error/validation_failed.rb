@@ -22,7 +22,11 @@ class ApiError::ValidationFailed < ApiError
     min_size?: :too_short,
     size?: :wrong_length,
     included_in?: :inclusion,
-    excluded_from?: :exclusion
+    excluded_from?: :exclusion,
+    gt?: :greater_than,
+    gteq?: :greater_than_or_equal_to,
+    lt?: :less_than,
+    lteq?: :less_than_or_equal_to
   }.merge(TYPE_PREDICATES.index_with(:invalid_type)).freeze
 
   class << self

@@ -173,6 +173,15 @@ RSpec.describe "Borrowings" do
     end
   end
 
+  it "validates pagination together with the filter" do
+    get "/api/v1/borrowings", params: { active: "maybe", limit: "abc" }
+
+    expect(response).to be_problem("validation-error", status: 422)
+    expect(response.parsed_body["errors"].pluck("pointer", "code")).to contain_exactly(
+      [ "/active", "invalid_type" ], [ "/limit", "invalid_type" ]
+    )
+  end
+
   describe "query count" do
     it "does not grow with the number of borrowings (no N+1)" do
       create_list(:borrowing, 2)

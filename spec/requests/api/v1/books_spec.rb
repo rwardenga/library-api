@@ -5,7 +5,7 @@ RSpec.describe "Books" do
     get "Lists books with their availability" do
       tags "Books"
       description "Books in the catalog (deleted books excluded), ordered by serial number, paginated."
-      produces "application/json"
+      produces "application/json", "application/problem+json"
       parameter "$ref" => "#/components/parameters/Page"
       parameter "$ref" => "#/components/parameters/Limit"
 
@@ -42,6 +42,19 @@ RSpec.describe "Books" do
         run_test! do
           expect(response.parsed_body["books"].size).to eq(1)
           expect(response.parsed_body["meta"]).to include("page" => 2, "pages" => 2, "count" => 3)
+        end
+      end
+
+      response "422", "invalid pagination" do
+        schema "$ref" => "#/components/schemas/Problem"
+        let(:page) { 0 }
+        let(:limit) { 101 }
+
+        run_test! do
+          expect(response).to be_problem("validation-error", status: 422)
+          expect(response.parsed_body["errors"].pluck("pointer", "code")).to contain_exactly(
+            [ "/page", "greater_than_or_equal_to" ], [ "/limit", "less_than_or_equal_to" ]
+          )
         end
       end
     end

@@ -39,6 +39,28 @@ paths:
                 required:
                 - books
                 - meta
+            application/problem+json:
+              schema:
+                type: object
+                properties:
+                  books:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/Book"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - books
+                - meta
+        '422':
+          description: invalid pagination
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
     post:
       summary: Adds a book
       tags:

@@ -1,5 +1,6 @@
 class Api::V1::BooksController < ApplicationController
   def index
+    validate!(PaginationContract)
     pagy, books = pagy(:offset, Book.kept.includes(active_borrowing: :reader).order(:serial_number))
 
     render json: BookResource.new(books).serialize(meta: pagination_meta(pagy))
