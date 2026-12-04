@@ -6,8 +6,8 @@ RSpec.describe "Books" do
       tags "Books"
       description "Books in the catalog (deleted books excluded), ordered by serial number, paginated."
       produces "application/json"
-      parameter name: :page, in: :query, required: false, schema: { type: :integer, minimum: 1, default: 1 }
-      parameter name: :limit, in: :query, required: false, schema: { type: :integer, minimum: 1, maximum: 100, default: 20 }
+      parameter "$ref" => "#/components/parameters/Page"
+      parameter "$ref" => "#/components/parameters/Limit"
 
       response "200", "books" do
         schema type: :object,
@@ -175,7 +175,10 @@ RSpec.describe "Books" do
     let(:headers) { { "CONTENT_TYPE" => "application/json" } }
 
     it "reports a serial number taken by a concurrent request as a validation error" do
-      allow(Book).to receive(:create!).and_raise(ActiveRecord::RecordNotUnique)
+      create(:book, serial_number: "123456")
+      # Simulates the race: our uniqueness check ran before the other request's insert.
+      uniqueness = Book.validators_on(:serial_number).grep(ActiveRecord::Validations::UniquenessValidator).sole
+      allow(uniqueness).to receive(:validate_each)
 
       post("/api/v1/books", params: { serial_number: "123456", title: "T", author: "A" }.to_json, headers:)
 

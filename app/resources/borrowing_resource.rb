@@ -1,10 +1,6 @@
-class BorrowingResource
-  include Alba::Resource
-
+# A borrowing on its own: the nested shape plus the book it belongs to.
+class BorrowingResource < BookBorrowingResource
   root_key :borrowing, :borrowings
 
-  attributes :id, :borrowed_at, :due_on, :returned_at
-
   one :book, resource: BookSummaryResource
-  one :reader, resource: ReaderResource
 end

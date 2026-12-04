@@ -136,7 +136,7 @@ Every error uses the [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/r
 - unique serial and card numbers, and emails unique case-insensitively (`lower(email)`);
 - **at most one active borrowing per book**: a partial unique index `UNIQUE (book_id) WHERE returned_at IS NULL`.
 
-**Concurrency.** Borrowing and deleting a book lock the book row (`SELECT … FOR UPDATE`), so two simultaneous borrows (or a borrow racing a delete) are serialized. The partial unique index is the last line of defense: if it fires, the API still answers `409 book-already-borrowed`. Returning locks the borrowing row.
+**Concurrency.** Borrowing, returning and deleting a book all lock the book row (`SELECT … FOR UPDATE`), so they are serialized per book: two simultaneous borrows, a borrow racing a delete, or two returns of the same borrowing. The partial unique index is the last line of defense: if it fires, the API still answers `409 book-already-borrowed`. A serial number taken by a concurrent `POST /books` is reported as the usual `422 taken`.
 
 **Three layers of validation, each with its own job:**
 1. **dry-schema contracts** check the shape and types of the request. AR would silently cast `123` or `{}` into a string. The contract's output is also the mass-assignment allowlist, used instead of strong parameters, because `permit` would silently drop non-scalar values and hide the type error.

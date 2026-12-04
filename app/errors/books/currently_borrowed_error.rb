@@ -1,3 +1,3 @@
 class Books::CurrentlyBorrowedError < ApiError::Conflict
-  problem type: "book-currently-borrowed", status: :conflict
+  problem type: "book-currently-borrowed"
 end

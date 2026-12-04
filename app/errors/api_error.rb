@@ -18,8 +18,19 @@ class ApiError < StandardError
   class_attribute :problem_type, instance_writer: false, default: BLANK_TYPE
   class_attribute :problem_status, instance_writer: false, default: 500
 
+  # Framework exceptions .from_exception maps to a specific problem. Controllers
+  # rescue exactly these (ProblemRendering); anything else goes to the exceptions app.
+  MAPPED_EXCEPTIONS = [
+    ActiveRecord::RecordNotFound,
+    ActiveRecord::RecordInvalid,
+    ActiveRecord::RecordNotUnique,
+    ActionDispatch::Http::Parameters::ParseError,
+    ActionController::ParameterMissing
+  ].freeze
+
   class << self
-    def problem(type:, status:)
+    # status defaults to the parent's, so e.g. ApiError::Conflict subclasses only declare a type.
+    def problem(type:, status: problem_status)
       self.problem_type = type
       self.problem_status = Rack::Utils.status_code(status)
     end
@@ -46,14 +57,12 @@ class ApiError < StandardError
     end
 
     def for_status(status)
-      case status
-      when 400 then ApiError::BadRequest.new
-      when 404 then ApiError::NotFound.new
-      when 409 then ApiError::Conflict.new
-      when 422 then ApiError::ValidationFailed.new
-      when 500 then ApiError::InternalServerError.new
-      else ApiError.new(status:)
-      end
+      generic = generic_types.find { |error_class| error_class.problem_status == status }
+      generic ? generic.new : ApiError.new(status:)
+    end
+
+    def generic_types
+      [ ApiError::BadRequest, ApiError::NotFound, ApiError::Conflict, ApiError::ValidationFailed, ApiError::InternalServerError ]
     end
 
     def problem_title

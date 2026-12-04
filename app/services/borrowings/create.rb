@@ -1,10 +1,7 @@
 # Lends a book to a reader for Borrowing::PERIOD.
 class Borrowings::Create
   def self.call(book:, reader:)
-    # Row lock serializes concurrent borrows (and deletes) of the same book.
-    # lock! reloads the book, so the checks below see committed state.
-    book.with_lock do
-      raise ApiError::NotFound, "Book not found." if book.discarded?
+    book.with_kept_lock do
       raise already_borrowed(book) if book.borrowed?
 
       borrowed_at = Time.current

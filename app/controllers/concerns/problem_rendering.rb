@@ -2,17 +2,8 @@
 module ProblemRendering
   extend ActiveSupport::Concern
 
-  RESCUED_EXCEPTIONS = [
-    ApiError,
-    ActiveRecord::RecordNotFound,
-    ActiveRecord::RecordInvalid,
-    ActiveRecord::RecordNotUnique,
-    ActionController::ParameterMissing,
-    ActionDispatch::Http::Parameters::ParseError
-  ].freeze
-
   included do
-    rescue_from(*RESCUED_EXCEPTIONS) { |exception| render_problem(ApiError.from_exception(exception)) }
+    rescue_from(ApiError, *ApiError::MAPPED_EXCEPTIONS) { |exception| render_problem(ApiError.from_exception(exception)) }
   end
 
   private

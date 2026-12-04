@@ -2,11 +2,7 @@ Hello <%= @borrowing.reader.name %>,
 
 the book you borrowed is due today.
 
-  Title:         <%= @borrowing.book.title %>
-  Author:        <%= @borrowing.book.author %>
-  Serial number: <%= @borrowing.book.serial_number %>
-  Borrowed on:   <%= l(@borrowing.borrowed_at.to_date, format: :long) %>
-  Due on:        <%= l(@borrowing.due_on, format: :long) %>
+<%= render "book_details", borrowing: @borrowing -%>
 
 Please return it today.
 

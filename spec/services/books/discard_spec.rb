@@ -27,7 +27,7 @@ RSpec.describe Books::Discard do
     book = create(:book)
     Book.find(book.id).update!(discarded_at: 1.hour.ago)
 
-    expect { described_class.call(book:) }.to raise_error(ApiError::NotFound, "Book not found.")
+    expect { described_class.call(book:) }.to raise_error(ActiveRecord::RecordNotFound)
     expect(book.reload.discarded_at).to be_within(1.second).of(1.hour.ago)
   end
 

@@ -63,12 +63,20 @@ RSpec.describe Borrowings::SendReminders do
     expect(send_reminders).to eq(due_soon: 0, due_today: 0)
   end
 
-  it "does not send a reminder claimed by an overlapping run" do
-    borrowing = borrowing_due(today + 3)
-    allow(Borrowing).to receive(:active).and_wrap_original do |original|
-      original.call.tap { borrowing.update_column(:due_soon_reminder_sent_at, 1.minute.ago) }
+  it "does not send a reminder claimed by an overlapping run between lookup and claim" do
+    borrowing_due(today + 3)
+    # rubocop:disable RSpec/AnyInstance -- the relation is built inside the service
+    allow_any_instance_of(ActiveRecord::Relation).to receive(:find_each).and_wrap_original do |original, &block|
+      next original.call unless block # enumerator form; iterating it calls find_each again with a block
+
+      original.call do |borrowing|
+        Borrowing.where(id: borrowing.id).update_all(due_soon_reminder_sent_at: 1.minute.ago) # the other run
+        block.call(borrowing)
+      end
     end
+    # rubocop:enable RSpec/AnyInstance
 
     expect(send_reminders).to include(due_soon: 0)
+    expect(enqueued_reminders).to be_empty
   end
 end

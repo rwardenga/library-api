@@ -30,7 +30,7 @@ RSpec.describe Borrowings::Create do
   it "refuses a book deleted after it was loaded" do
     Book.find(book.id).discard!
 
-    expect { described_class.call(book:, reader:) }.to raise_error(ApiError::NotFound, "Book not found.")
+    expect { described_class.call(book:, reader:) }.to raise_error(ActiveRecord::RecordNotFound)
   end
 
   it "turns a unique index violation into book-already-borrowed" do

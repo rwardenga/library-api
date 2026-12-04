@@ -2,11 +2,7 @@ Hello <%= @borrowing.reader.name %>,
 
 this is a friendly reminder that the book you borrowed is due soon, on <%= l(@borrowing.due_on, format: :long) %>.
 
-  Title:         <%= @borrowing.book.title %>
-  Author:        <%= @borrowing.book.author %>
-  Serial number: <%= @borrowing.book.serial_number %>
-  Borrowed on:   <%= l(@borrowing.borrowed_at.to_date, format: :long) %>
-  Due on:        <%= l(@borrowing.due_on, format: :long) %>
+<%= render "book_details", borrowing: @borrowing -%>
 
 Please return it by the due date.
 

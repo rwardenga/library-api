@@ -20,6 +20,16 @@ RSpec.configure do |config|
       servers: [ { url: "http://localhost:3000" } ],
       paths: {},
       components: {
+        parameters: {
+          Page: {
+            name: :page, in: :query, required: false,
+            schema: { type: :integer, minimum: 1, default: 1 }
+          },
+          Limit: {
+            name: :limit, in: :query, required: false,
+            schema: { type: :integer, minimum: 1, maximum: Pagy::OPTIONS[:client_limit], default: Pagy::OPTIONS[:limit] }
+          }
+        },
         schemas: {
           Problem: {
             type: :object,

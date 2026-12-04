@@ -11,7 +11,7 @@ class Api::V1::BorrowingsController < ApplicationController
   def create
     input = validate!(Borrowings::CreateContract)
     borrowing = Borrowings::Create.call(
-      book: Book.kept.find_by!(serial_number: input[:serial_number]),
+      book: Book.find_kept!(input[:serial_number]),
       reader: Reader.find_by!(card_number: input[:card_number])
     )
 

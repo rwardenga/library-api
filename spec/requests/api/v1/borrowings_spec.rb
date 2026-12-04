@@ -8,8 +8,8 @@ RSpec.describe "Borrowings" do
       produces "application/json", "application/problem+json"
       parameter name: :active, in: :query, required: false, schema: { type: :boolean },
                 description: "true: only books not yet returned, false: only returned ones. Omit for all."
-      parameter name: :page, in: :query, required: false, schema: { type: :integer, minimum: 1, default: 1 }
-      parameter name: :limit, in: :query, required: false, schema: { type: :integer, minimum: 1, maximum: 100, default: 20 }
+      parameter "$ref" => "#/components/parameters/Page"
+      parameter "$ref" => "#/components/parameters/Limit"
 
       let!(:active_borrowing) { create(:borrowing, borrowed_at: 1.day.ago) }
       let!(:returned_borrowing) { create(:borrowing, :returned, borrowed_at: 2.months.ago) }
