@@ -109,7 +109,12 @@ RSpec.configure do |config|
             type: :object,
             properties: {
               pointer: { type: :string, description: "JSON Pointer (RFC 6901) to the invalid member of the request body.", example: "/serial_number" },
-              code: { type: :string, description: "Stable machine-readable error code.", example: "format" },
+              code: {
+                type: :string,
+                description: "Stable machine-readable error code, the same whichever layer found the error: " \
+                             "missing, invalid_type, blank, invalid, too_long, too_short, wrong_length, taken, inclusion, exclusion.",
+                example: "invalid"
+              },
               detail: { type: :string, example: "is in invalid format" }
             },
             required: %w[pointer code detail],

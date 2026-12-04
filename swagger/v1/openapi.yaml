@@ -335,8 +335,10 @@ components:
           example: "/serial_number"
         code:
           type: string
-          description: Stable machine-readable error code.
-          example: format
+          description: 'Stable machine-readable error code, the same whichever layer
+            found the error: missing, invalid_type, blank, invalid, too_long, too_short,
+            wrong_length, taken, inclusion, exclusion.'
+          example: invalid
         detail:
           type: string
           example: is in invalid format

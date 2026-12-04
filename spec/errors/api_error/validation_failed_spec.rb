@@ -14,19 +14,34 @@ RSpec.describe ApiError::ValidationFailed do
     let(:schema) do
       Dry::Schema.Params do
         required(:serial_number).filled(:string, format?: /\A\d{6}\z/)
-        required(:title).filled(:string)
+        required(:title).filled(:string, max_size?: 5)
+        required(:author).filled(:string)
         optional(:tags).array(:string)
+        optional(:copies).filled(:integer, gt?: 0)
       end
     end
 
-    it "builds one entry per failing field, with a JSON Pointer and the predicate as code" do
-      result = schema.call(serial_number: "12a", tags: [ "ok", 1 ])
+    it "builds one entry per failing field, with a JSON Pointer to it" do
+      result = schema.call(serial_number: "12a", title: "Too long", tags: [ "ok", 1 ])
 
       expect(described_class.from_dry_schema(result).errors).to contain_exactly(
-        { pointer: "/serial_number", code: "format", detail: "is in invalid format" },
-        { pointer: "/title", code: "key", detail: "is missing" },
-        { pointer: "/tags/1", code: "str", detail: "must be a string" }
+        { pointer: "/serial_number", code: "invalid", detail: "is in invalid format" },
+        { pointer: "/title", code: "too_long", detail: "size cannot be greater than 5" },
+        { pointer: "/author", code: "missing", detail: "is missing" },
+        { pointer: "/tags/1", code: "invalid_type", detail: "must be a string" }
       )
+    end
+
+    it "translates predicates to the Rails error vocabulary" do
+      errors = described_class.from_dry_schema(schema.call(serial_number: "", title: 1, author: "x")).errors
+
+      expect(errors.to_h { |e| [ e[:pointer], e[:code] ] }).to eq("/serial_number" => "blank", "/title" => "invalid_type")
+    end
+
+    it "passes unknown predicates through, without the question mark" do
+      result = schema.call(serial_number: "123456", title: "ok", author: "x", copies: 0)
+
+      expect(described_class.from_dry_schema(result).errors).to contain_exactly(include(pointer: "/copies", code: "gt"))
     end
   end
 

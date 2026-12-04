@@ -80,9 +80,9 @@ RSpec.describe "Books" do
         run_test! do
           expect(response).to be_problem("validation-error", status: 422)
           expect(response.parsed_body["errors"]).to contain_exactly(
-            { "pointer" => "/serial_number", "code" => "format", "detail" => "is in invalid format" },
-            { "pointer" => "/title", "code" => "str", "detail" => "must be a string" },
-            { "pointer" => "/author", "code" => "key", "detail" => "is missing" }
+            { "pointer" => "/serial_number", "code" => "invalid", "detail" => "is in invalid format" },
+            { "pointer" => "/title", "code" => "invalid_type", "detail" => "must be a string" },
+            { "pointer" => "/author", "code" => "missing", "detail" => "is missing" }
           )
         end
       end
