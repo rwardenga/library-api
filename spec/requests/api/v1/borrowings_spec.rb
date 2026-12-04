@@ -28,11 +28,10 @@ RSpec.describe "Borrowings" do
         end
       end
 
-      problem_response "422", "invalid filter or pagination" do
+      problem_response "422", "validation-error", "invalid filter or pagination" do
         let(:active) { "maybe" }
 
         run_test! do
-          expect(response).to be_problem("validation-error", status: 422)
           expect(response.parsed_body["errors"]).to eq(
             [ { "pointer" => "/active", "code" => "invalid_type", "detail" => "must be boolean" } ]
           )
@@ -74,28 +73,30 @@ RSpec.describe "Borrowings" do
         end
       end
 
-      problem_response "404", "book or reader not found" do
+      problem_response "404", "not-found", "book or reader not found" do
         let(:body) { { serial_number: book.serial_number, card_number: "999999" } }
 
         run_test! do
-          expect(response).to be_problem("not-found", status: 404)
           expect(response.parsed_body["detail"]).to eq("Reader not found.")
         end
       end
 
-      problem_response "409", "book already borrowed" do
+      problem_response "409", "book-already-borrowed", "book already borrowed" do
         before { create(:borrowing, book:) }
 
-        run_test! do
-          expect(response).to be_problem("book-already-borrowed", status: 409)
-        end
+        run_test!
       end
 
-      problem_response "422", "invalid request body" do
+      problem_response "400", "bad-request", "the body is not valid JSON" do
+        let(:body) { RawJson.new('{"serial_number": ') }
+
+        run_test!
+      end
+
+      problem_response "422", "validation-error", "invalid request body" do
         let(:body) { { serial_number: "1", card_number: 100_001 } }
 
         run_test! do
-          expect(response).to be_problem("validation-error", status: 422)
           expect(response.parsed_body["errors"].pluck("pointer", "code")).to contain_exactly(
             [ "/serial_number", "invalid" ], [ "/card_number", "invalid_type" ]
           )
@@ -123,23 +124,22 @@ RSpec.describe "Borrowings" do
         end
       end
 
-      problem_response "404", "borrowing not found" do
+      problem_response "404", "not-found", "borrowing not found" do
         let(:id) { 0 }
 
-        run_test! { expect(response).to be_problem("not-found", status: 404) }
+        run_test!
       end
 
-      problem_response "409", "already returned" do
+      problem_response "409", "borrowing-already-returned", "already returned" do
         let(:borrowing) { create(:borrowing, :returned) }
 
-        run_test! { expect(response).to be_problem("borrowing-already-returned", status: 409) }
+        run_test!
       end
 
-      problem_response "422", "id is not an integer" do
+      problem_response "422", "validation-error", "id is not an integer" do
         let(:id) { "#{borrowing.id}abc" }
 
         run_test! do
-          expect(response).to be_problem("validation-error", status: 422)
           expect(response.parsed_body["errors"]).to eq(
             [ { "pointer" => "/id", "code" => "invalid_type", "detail" => "must be an integer" } ]
           )

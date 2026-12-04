@@ -33,12 +33,11 @@ RSpec.describe "Books" do
         end
       end
 
-      problem_response "422", "invalid pagination" do
+      problem_response "422", "validation-error", "invalid pagination" do
         let(:page) { 0 }
         let(:limit) { 101 }
 
         run_test! do
-          expect(response).to be_problem("validation-error", status: 422)
           expect(response.parsed_body["errors"].pluck("pointer", "code")).to contain_exactly(
             [ "/page", "greater_than_or_equal_to" ], [ "/limit", "less_than_or_equal_to" ]
           )
@@ -73,11 +72,16 @@ RSpec.describe "Books" do
         end
       end
 
-      problem_response "422", "invalid request body, or serial number already taken (also by a deleted book)" do
+      problem_response "400", "bad-request", "the body is not valid JSON" do
+        let(:body) { RawJson.new('{"serial_number": ') }
+
+        run_test!
+      end
+
+      problem_response "422", "validation-error", "invalid request body, or serial number already taken (also by a deleted book)" do
         let(:body) { { serial_number: "12a", title: 123 } }
 
         run_test! do
-          expect(response).to be_problem("validation-error", status: 422)
           expect(response.parsed_body["errors"]).to contain_exactly(
             { "pointer" => "/serial_number", "code" => "invalid", "detail" => "is in invalid format" },
             { "pointer" => "/title", "code" => "invalid_type", "detail" => "must be a string" },
@@ -111,20 +115,18 @@ RSpec.describe "Books" do
         end
       end
 
-      problem_response "404", "book not found or deleted" do
+      problem_response "404", "not-found", "book not found or deleted" do
         let(:serial_number) { create(:book, :discarded).serial_number }
 
         run_test! do
-          expect(response).to be_problem("not-found", status: 404)
           expect(response.parsed_body["detail"]).to eq("Book not found.")
         end
       end
 
-      problem_response "422", "serial number is not six digits" do
+      problem_response "422", "validation-error", "serial number is not six digits" do
         let(:serial_number) { "12345a" }
 
         run_test! do
-          expect(response).to be_problem("validation-error", status: 422)
           expect(response.parsed_body["errors"]).to eq(
             [ { "pointer" => "/serial_number", "code" => "invalid", "detail" => "is in invalid format" } ]
           )
@@ -147,26 +149,25 @@ RSpec.describe "Books" do
         end
       end
 
-      problem_response "404", "book not found or already deleted" do
+      problem_response "404", "not-found", "book not found or already deleted" do
         let(:serial_number) { create(:book, :discarded).serial_number }
 
-        run_test! { expect(response).to be_problem("not-found", status: 404) }
+        run_test!
       end
 
-      problem_response "409", "book is currently borrowed" do
+      problem_response "409", "book-currently-borrowed", "book is currently borrowed" do
         let(:book) { create(:book, :borrowed) }
         let(:serial_number) { book.serial_number }
 
         run_test! do
-          expect(response).to be_problem("book-currently-borrowed", status: 409)
           expect(book.reload).not_to be_discarded
         end
       end
 
-      problem_response "422", "serial number is not six digits" do
+      problem_response "422", "validation-error", "serial number is not six digits" do
         let(:serial_number) { "1234567" }
 
-        run_test! { expect(response).to be_problem("validation-error", status: 422) }
+        run_test!
       end
     end
   end

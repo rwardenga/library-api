@@ -40,11 +40,18 @@ paths:
                 - books
                 - meta
         '422':
-          description: invalid pagination
+          description: "`validation-error`: invalid pagination"
           content:
             application/problem+json:
               schema:
-                "$ref": "#/components/schemas/Problem"
+                allOf:
+                - "$ref": "#/components/schemas/Problem"
+                - type: object
+                  properties:
+                    type:
+                      type: string
+                      enum:
+                      - validation-error
     post:
       summary: Adds a book
       tags:
@@ -67,13 +74,33 @@ paths:
                     "$ref": "#/components/schemas/Book"
                 required:
                 - book
-        '422':
-          description: invalid request body, or serial number already taken (also
-            by a deleted book)
+        '400':
+          description: "`bad-request`: the body is not valid JSON"
           content:
             application/problem+json:
               schema:
-                "$ref": "#/components/schemas/Problem"
+                allOf:
+                - "$ref": "#/components/schemas/Problem"
+                - type: object
+                  properties:
+                    type:
+                      type: string
+                      enum:
+                      - bad-request
+        '422':
+          description: "`validation-error`: invalid request body, or serial number
+            already taken (also by a deleted book)"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                - "$ref": "#/components/schemas/Problem"
+                - type: object
+                  properties:
+                    type:
+                      type: string
+                      enum:
+                      - validation-error
       requestBody:
         content:
           application/json:
@@ -122,17 +149,31 @@ paths:
                 required:
                 - book
         '404':
-          description: book not found or deleted
+          description: "`not-found`: book not found or deleted"
           content:
             application/problem+json:
               schema:
-                "$ref": "#/components/schemas/Problem"
+                allOf:
+                - "$ref": "#/components/schemas/Problem"
+                - type: object
+                  properties:
+                    type:
+                      type: string
+                      enum:
+                      - not-found
         '422':
-          description: serial number is not six digits
+          description: "`validation-error`: serial number is not six digits"
           content:
             application/problem+json:
               schema:
-                "$ref": "#/components/schemas/Problem"
+                allOf:
+                - "$ref": "#/components/schemas/Problem"
+                - type: object
+                  properties:
+                    type:
+                      type: string
+                      enum:
+                      - validation-error
     delete:
       summary: Deletes a book
       tags:
@@ -143,23 +184,44 @@ paths:
         '204':
           description: book deleted
         '404':
-          description: book not found or already deleted
+          description: "`not-found`: book not found or already deleted"
           content:
             application/problem+json:
               schema:
-                "$ref": "#/components/schemas/Problem"
+                allOf:
+                - "$ref": "#/components/schemas/Problem"
+                - type: object
+                  properties:
+                    type:
+                      type: string
+                      enum:
+                      - not-found
         '409':
-          description: book is currently borrowed
+          description: "`book-currently-borrowed`: book is currently borrowed"
           content:
             application/problem+json:
               schema:
-                "$ref": "#/components/schemas/Problem"
+                allOf:
+                - "$ref": "#/components/schemas/Problem"
+                - type: object
+                  properties:
+                    type:
+                      type: string
+                      enum:
+                      - book-currently-borrowed
         '422':
-          description: serial number is not six digits
+          description: "`validation-error`: serial number is not six digits"
           content:
             application/problem+json:
               schema:
-                "$ref": "#/components/schemas/Problem"
+                allOf:
+                - "$ref": "#/components/schemas/Problem"
+                - type: object
+                  properties:
+                    type:
+                      type: string
+                      enum:
+                      - validation-error
   "/api/v1/borrowings":
     get:
       summary: Lists borrowings
@@ -194,11 +256,18 @@ paths:
                 - borrowings
                 - meta
         '422':
-          description: invalid filter or pagination
+          description: "`validation-error`: invalid filter or pagination"
           content:
             application/problem+json:
               schema:
-                "$ref": "#/components/schemas/Problem"
+                allOf:
+                - "$ref": "#/components/schemas/Problem"
+                - type: object
+                  properties:
+                    type:
+                      type: string
+                      enum:
+                      - validation-error
     post:
       summary: Borrows a book
       tags:
@@ -219,23 +288,57 @@ paths:
                 required:
                 - borrowing
         '404':
-          description: book or reader not found
+          description: "`not-found`: book or reader not found"
           content:
             application/problem+json:
               schema:
-                "$ref": "#/components/schemas/Problem"
+                allOf:
+                - "$ref": "#/components/schemas/Problem"
+                - type: object
+                  properties:
+                    type:
+                      type: string
+                      enum:
+                      - not-found
         '409':
-          description: book already borrowed
+          description: "`book-already-borrowed`: book already borrowed"
           content:
             application/problem+json:
               schema:
-                "$ref": "#/components/schemas/Problem"
+                allOf:
+                - "$ref": "#/components/schemas/Problem"
+                - type: object
+                  properties:
+                    type:
+                      type: string
+                      enum:
+                      - book-already-borrowed
+        '400':
+          description: "`bad-request`: the body is not valid JSON"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                - "$ref": "#/components/schemas/Problem"
+                - type: object
+                  properties:
+                    type:
+                      type: string
+                      enum:
+                      - bad-request
         '422':
-          description: invalid request body
+          description: "`validation-error`: invalid request body"
           content:
             application/problem+json:
               schema:
-                "$ref": "#/components/schemas/Problem"
+                allOf:
+                - "$ref": "#/components/schemas/Problem"
+                - type: object
+                  properties:
+                    type:
+                      type: string
+                      enum:
+                      - validation-error
       requestBody:
         content:
           application/json:
@@ -277,23 +380,44 @@ paths:
                 required:
                 - borrowing
         '404':
-          description: borrowing not found
+          description: "`not-found`: borrowing not found"
           content:
             application/problem+json:
               schema:
-                "$ref": "#/components/schemas/Problem"
+                allOf:
+                - "$ref": "#/components/schemas/Problem"
+                - type: object
+                  properties:
+                    type:
+                      type: string
+                      enum:
+                      - not-found
         '409':
-          description: already returned
+          description: "`borrowing-already-returned`: already returned"
           content:
             application/problem+json:
               schema:
-                "$ref": "#/components/schemas/Problem"
+                allOf:
+                - "$ref": "#/components/schemas/Problem"
+                - type: object
+                  properties:
+                    type:
+                      type: string
+                      enum:
+                      - borrowing-already-returned
         '422':
-          description: id is not an integer
+          description: "`validation-error`: id is not an integer"
           content:
             application/problem+json:
               schema:
-                "$ref": "#/components/schemas/Problem"
+                allOf:
+                - "$ref": "#/components/schemas/Problem"
+                - type: object
+                  properties:
+                    type:
+                      type: string
+                      enum:
+                      - validation-error
 components:
   parameters:
     Page:
