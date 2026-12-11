@@ -28,7 +28,7 @@ gem "rswag-ui", "~> 2.17"
 # rswag-ui needs it, but it is no longer a default gem since Ruby 4.0
 gem "ostruct"
 # Catch unsafe migrations
-gem "strong_migrations", "~> 2.8"
+gem "strong_migrations", "~> 3.0"
 
 # Reduces boot times through caching; required in config/boot.rb
 gem "bootsnap", require: false
