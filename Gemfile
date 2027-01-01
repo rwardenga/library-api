@@ -21,7 +21,7 @@ gem "alba", "~> 4.0"
 # Input validation contracts
 gem "dry-schema", "~> 1.17"
 # Pagination
-gem "pagy", "~> 43.8"
+gem "pagy", "~> 43.9"
 # OpenAPI docs served with Swagger UI
 gem "rswag-api", "~> 2.17"
 gem "rswag-ui", "~> 2.17"
